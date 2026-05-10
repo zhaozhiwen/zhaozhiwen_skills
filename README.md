@@ -35,4 +35,4 @@ Restart the agent (or reload skills) and the skill will appear in the available-
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). `neat-freak` is forked from [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills) (MIT, © 2026 数字生命卡兹克) with substantial modifications; see the attribution block at the top of `neat-freak/SKILL.md` for details.
+MIT — see [LICENSE](./LICENSE).
