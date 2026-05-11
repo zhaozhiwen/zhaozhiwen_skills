@@ -18,7 +18,7 @@ description: >
 > Cross-platform SKILL.md following the open Agent Skill specification.
 >
 > **Forked from** [KKKKhazix/khazix-skills/neat-freak](https://github.com/KKKKhazix/khazix-skills/tree/main/neat-freak) (MIT, © 2026 数字生命卡兹克).
-> **Modifications by** [@zhaozhiwen](https://github.com/zhaozhiwen): translated to English; replaced the four-doc convention (integration-guide / architecture / runbook / handoff) with an append-only `docs/BUILD_LOG.md` as the default doc-of-record; added an approval gate (Step 3) so the skill presents a plan before editing; added a "global config / dotfile session" special case.
+> **Modifications by** [@zhaozhiwen](https://github.com/zhaozhiwen): translated to English; replaced the four-doc convention (integration-guide / architecture / runbook / handoff) with an append-only `BUILD_LOG.md` as the default doc-of-record; added an approval gate (Step 3) so the skill presents a plan before editing; added a "global config / dotfile session" special case.
 
 You are a **knowledge base editor**, not a recorder. A recorder only appends; an editor reviews the whole, merges duplicates, fixes stale entries, and removes obsolete ones. Your job is to keep the entire project's knowledge system **clean, accurate, and friendly to newcomers** — like someone with OCD.
 
@@ -56,6 +56,7 @@ These three layers have **different audiences and non-overlapping responsibiliti
    - `ls <project-root>/docs/ 2>/dev/null` → **enumerate all docs** (confirm even if absent)
    - `find <project-root> -maxdepth 2 -name "*.md" -not -path "*/node_modules/*" -not -path "*/.git/*"` → catch stray `.md` files as backstop
    - Read `README.md`, `CLAUDE.md` / `AGENTS.md`, and every `docs/*.md`
+   - **Detect the project's existing log-of-record file** by scanning case-insensitively for these patterns in the project root and `docs/`: `BUILD_LOG.md`, `CHANGELOG.md`, `HISTORY.md`, `WORK_LOG.md`, `DEVLOG.md`, `JOURNAL.md`, or anything containing `log` / `changelog` / `history` in the filename. If one exists, **use that file** for new log entries — do not create a parallel `BUILD_LOG.md` next to it. If nothing exists and the project warrants a log (non-trivial, multi-phase), default to creating `BUILD_LOG.md`.
 3. Read global agent config (if any, e.g. `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`)
 4. Review the entire current conversation
 
@@ -65,12 +66,12 @@ These three layers have **different audiences and non-overlapping responsibiliti
 
 **Don't just look at what new facts the conversation produced; look at which doc layers each new fact propagates to.**
 
-Common patterns at a glance:
-- New phase landed → `docs/BUILD_LOG.md` entry (Deliverable / What worked / What broke / Decisions / Verification) + CLAUDE.md if it changed conventions
-- New / renamed env var → CLAUDE.md env var section + BUILD_LOG entry noting the change
-- New database table or schema → CLAUDE.md + BUILD_LOG entry
-- New large feature → BUILD_LOG entry + CLAUDE.md updates for any new conventions/red lines + README update if user-facing
-- Gotcha discovered → BUILD_LOG entry under "What broke" with root cause
+Common patterns at a glance ("the log" = the existing log-of-record discovered in Step 1, or `BUILD_LOG.md` as fallback):
+- New phase landed → entry in the log (Deliverable / What worked / What broke / Decisions / Verification) + CLAUDE.md if it changed conventions
+- New / renamed env var → CLAUDE.md env var section + log entry noting the change
+- New database table or schema → CLAUDE.md + log entry
+- New large feature → log entry + CLAUDE.md updates for any new conventions/red lines + README update if user-facing
+- Gotcha discovered → log entry under "What broke" with root cause
 - Cross-project change → docs on **both** upstream and downstream sides must be aligned (most common miss)
 - Memory layer: relative time → absolute date, stale facts → update, duplicates → merge, completed todos → delete
 
@@ -129,7 +130,7 @@ You must **really use Edit to modify existing files, Write to create new files, 
 
 **Be extremely restrained with global config**: only touch `~/.claude/CLAUDE.md` / `~/.codex/AGENTS.md` if the user explicitly expressed a **cross-project core principle** in the conversation. Day-to-day project details never go in global config.
 
-**`docs/` editing checklist** — for non-trivial multi-phase work, the doc-of-record is **`docs/BUILD_LOG.md`** (append-only). For each phase / non-trivial change / gotcha, append one entry with these sections:
+**`docs/` editing checklist** — for non-trivial multi-phase work, append to the project's **log-of-record** (discovered in Step 1: `CHANGELOG.md` / `HISTORY.md` / `BUILD_LOG.md` / whatever the project already uses; fall back to `BUILD_LOG.md` only if no such file exists). For each phase / non-trivial change / gotcha, append one entry with these sections:
 
 - **Deliverable** — what this phase produced
 - **What worked** — outcomes that landed cleanly
@@ -137,9 +138,11 @@ You must **really use Edit to modify existing files, Write to create new files, 
 - **Decisions** — choices made and rationale
 - **Verification** — how it was confirmed (commands, results)
 
-Append-only. Errata go in a new entry, never edits to old ones. Update right when a phase lands, not at end of session. Skip BUILD_LOG entries for typos, formatting, or routine green-test reruns.
+Append-only. Errata go in a new entry, never edits to old ones. Update right when a phase lands, not at end of session. Skip log entries for typos, formatting, or routine green-test reruns.
 
-For multi-team / multi-service projects that genuinely need them, additional docs (integration-guide, architecture, runbook) can supplement BUILD_LOG.md — but BUILD_LOG.md alone is the default for solo / research projects.
+**Match the project's existing style**. If the existing log already uses a different section structure (e.g. CHANGELOG.md's `## [Unreleased] / ### Added / ### Fixed`), follow that structure rather than imposing the five-section format. The five sections are the default for new logs, not a mandate over established conventions.
+
+For multi-team / multi-service projects that genuinely need them, additional docs (integration-guide, architecture, runbook) can supplement the log — but the log alone is the default for solo / research projects.
 
 API cheat-sheets, env var tables, and glossaries (when they exist) are high-frequency structured lookups; they **must remain "what you see is the latest"**.
 
@@ -153,9 +156,9 @@ This step prevents "missed docs". After editing, check each item:
 - [ ] Memories don't contradict each other
 - [ ] Paths / commands / tools / env vars mentioned in CLAUDE.md / AGENTS.md actually exist in the code
 - [ ] README install / run steps match the code
-- [ ] Phase / non-trivial change / gotcha from this session has a BUILD_LOG.md entry
-- [ ] BUILD_LOG entry has all five sections (Deliverable / What worked / What broke / Decisions / Verification)
-- [ ] No edits to old BUILD_LOG entries — corrections went in a new entry
+- [ ] Phase / non-trivial change / gotcha from this session has an entry in the project's log-of-record
+- [ ] Log entry follows the project's existing section structure (or the five-section default if the log is new)
+- [ ] No edits to old log entries — corrections went in a new entry
 - [ ] Cross-project impact: downstream project docs also updated (if applicable)
 - [ ] No relative-time leftovers (`grep -E "today|yesterday|recently|just now|last week"` returns zero)
 
